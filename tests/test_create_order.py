@@ -1,13 +1,12 @@
 import allure
 import pytest
 import requests
-from helpers import generate_random_string
+from config import BASE_URL
 
 @allure.feature('Заказ')
 @allure.story('Создание заказа')
 class TestCreateOrder:
 
-    # Данные для заказа (постоянная часть)
     order_data_template = {
         "firstName": "Иван",
         "lastName": "Петров",
@@ -19,34 +18,19 @@ class TestCreateOrder:
         "comment": "Позвонить за час"
     }
 
-    @allure.title('Создание заказа с цветом BLACK')
-    def test_create_order_black_color(self, base_url):
+    @allure.title('Создание заказа с различными комбинациями цветов')
+    @pytest.mark.parametrize('colors', [
+        ["BLACK"],
+        ["GREY"],
+        ["BLACK", "GREY"],
+        None
+    ])
+    def test_create_order_color_combinations(self, base_url, colors):
         order_data = self.order_data_template.copy()
-        order_data["color"] = ["BLACK"]
-        response = requests.post(f"{base_url}/api/v1/orders", json=order_data)
-        assert response.status_code == 201
-        assert "track" in response.json()
-
-    @allure.title('Создание заказа с цветом GREY')
-    def test_create_order_grey_color(self, base_url):
-        order_data = self.order_data_template.copy()
-        order_data["color"] = ["GREY"]
-        response = requests.post(f"{base_url}/api/v1/orders", json=order_data)
-        assert response.status_code == 201
-        assert "track" in response.json()
-
-    @allure.title('Создание заказа с двумя цветами')
-    def test_create_order_both_colors(self, base_url):
-        order_data = self.order_data_template.copy()
-        order_data["color"] = ["BLACK", "GREY"]
-        response = requests.post(f"{base_url}/api/v1/orders", json=order_data)
-        assert response.status_code == 201
-        assert "track" in response.json()
-
-    @allure.title('Создание заказа без указания цвета')
-    def test_create_order_no_color(self, base_url):
-        order_data = self.order_data_template.copy()
-        # поле color не передаём
-        response = requests.post(f"{base_url}/api/v1/orders", json=order_data)
-        assert response.status_code == 201
-        assert "track" in response.json()
+        if colors is not None:
+            order_data["color"] = colors
+        with allure.step(f"Отправить запрос на создание заказа с цветами {colors}"):
+            response = requests.post(f"{base_url}/api/v1/orders", json=order_data)
+        with allure.step("Проверить статус 201 и наличие track"):
+            assert response.status_code == 201
+            assert "track" in response.json()
